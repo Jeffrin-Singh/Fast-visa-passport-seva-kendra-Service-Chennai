@@ -106,7 +106,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const callbackWhatsappLink = document.getElementById('callbackWhatsappLink');
 
   if (callbackForm && callbackSuccess && callbackWhatsappLink) {
-    callbackForm.addEventListener('submit', (e) => {
+    const submitBtn = callbackForm.querySelector('button[type="submit"]');
+
+    callbackForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('cbName').value.trim();
       const phone = document.getElementById('cbPhone').value.trim();
@@ -120,8 +122,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const msg = `Hi, I'm ${name}. Phone: ${phone}. I need assistance with: ${service}. Preferred time: ${time}.`;
       callbackWhatsappLink.href = `https://wa.me/918754353485?text=${encodeURIComponent(msg)}`;
-      callbackSuccess.removeAttribute('hidden');
-      showToast('Callback request noted! You can also continue directly on WhatsApp.');
+
+      const originalBtnText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+      }
+
+      try {
+        const response = await fetch('https://formsubmit.co/ajax/jancyrani557@gmail.com', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            _subject: `New Callback Request: ${service} (${name})`,
+            _captcha: 'false',
+            Name: name,
+            Phone: phone,
+            Service: service,
+            'Preferred Time': time
+          })
+        });
+
+        if (response.ok) {
+          callbackSuccess.removeAttribute('hidden');
+          showToast('Callback request sent! You can also continue on WhatsApp.');
+          callbackForm.reset();
+        } else {
+          callbackSuccess.removeAttribute('hidden');
+          showToast('Could not send email right now. Please continue on WhatsApp.');
+        }
+      } catch (err) {
+        callbackSuccess.removeAttribute('hidden');
+        showToast('Network error sending email. Please continue on WhatsApp.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalBtnText;
+        }
+      }
     });
   }
 });
