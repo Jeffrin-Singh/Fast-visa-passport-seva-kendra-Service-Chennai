@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jeffrin-singh.github.io/Fast-visa-passport-seva-kendra-Service-Chennai/sitemap.xml
