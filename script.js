@@ -106,9 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const callbackWhatsappLink = document.getElementById('callbackWhatsappLink');
 
   if (callbackForm && callbackSuccess && callbackWhatsappLink) {
-    const submitBtn = callbackForm.querySelector('button[type="submit"]');
-
-    callbackForm.addEventListener('submit', async (e) => {
+    callbackForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('cbName').value.trim();
       const phone = document.getElementById('cbPhone').value.trim();
@@ -123,46 +121,30 @@ document.addEventListener('DOMContentLoaded', () => {
       const msg = `Hi, I'm ${name}. Phone: ${phone}. I need assistance with: ${service}. Preferred time: ${time}.`;
       callbackWhatsappLink.href = `https://wa.me/918754353485?text=${encodeURIComponent(msg)}`;
 
-      const originalBtnText = submitBtn ? submitBtn.textContent : '';
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Sending...';
-      }
+      // Show confirmation immediately so the user never waits
+      callbackSuccess.removeAttribute('hidden');
+      showToast('Request received! You can also continue on WhatsApp.');
+      callbackForm.reset();
 
-      try {
-        const response = await fetch('https://formsubmit.co/ajax/jancyrani557@gmail.com', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            _subject: `New Callback Request: ${service} (${name})`,
-            _captcha: 'false',
-            Name: name,
-            Phone: phone,
-            Service: service,
-            'Preferred Time': time
-          })
-        });
-
-        if (response.ok) {
-          callbackSuccess.removeAttribute('hidden');
-          showToast('Callback request sent! You can also continue on WhatsApp.');
-          callbackForm.reset();
-        } else {
-          callbackSuccess.removeAttribute('hidden');
-          showToast('Could not send email right now. Please continue on WhatsApp.');
-        }
-      } catch (err) {
-        callbackSuccess.removeAttribute('hidden');
-        showToast('Network error sending email. Please continue on WhatsApp.');
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalBtnText;
-        }
-      }
+      // Send email in the background (keepalive ensures it finishes even if user leaves)
+      fetch('https://formsubmit.co/ajax/jancyrani557@gmail.com', {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          _subject: `New Callback Request: ${service} (${name})`,
+          _captcha: 'false',
+          Name: name,
+          Phone: phone,
+          Service: service,
+          'Preferred Time': time
+        })
+      }).catch(() => {
+        // Silent fallback — WhatsApp button is already shown
+      });
     });
   }
 });
